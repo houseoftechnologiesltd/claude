@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# runtime artifacts -- never commit market data, P&L, or state
+coinwatch.db
+*.db
+docs/dashboard.html
+.coinwatch_kill
+# local secrets/config
+config/local.yaml
+.env

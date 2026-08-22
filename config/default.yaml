@@ -1,0 +1,278 @@
+# CoinWatch default configuration.
+#
+# Safe to commit: this file contains NO secrets. API keys are read only from
+# environment variables named COINWATCH_<VENUE>_KEY / _SECRET / _PASSWORD.
+#
+# mode: scan | paper | live
+#   scan  - detect and log opportunities, never place an order
+#   paper - simulate fills against the live book (latency + slippage modelled)
+#   live  - place real orders (also requires COINWATCH_MODE=live and --confirm)
+mode: scan
+
+scan_interval_s: 15
+
+# Notional used to *price* an opportunity when walking the book. Real trade
+# size is decided by the risk engine, never by the signal.
+probe_notional_usd: 2000
+
+db_path: coinwatch.db
+report_path: docs/dashboard.html
+log_level: INFO
+
+# ---------------------------------------------------------------------------
+# Universe, bucketed by asset class. The class drives risk sizing.
+# ---------------------------------------------------------------------------
+universe:
+  major:
+    - BTC
+    - ETH
+  alt:
+    - SOL
+    - XRP
+    - ADA
+    - AVAX
+    - LINK
+    - MATIC
+    - DOT
+    - ARB
+    - OP
+    - SUI
+    - APT
+    - TIA
+    - INJ
+    - NEAR
+    - LTC
+  stable:
+    - USDT
+    - USDC
+    - DAI
+    - FDUSD
+    - PYUSD
+    - TUSD
+    - USDE
+  meme:
+    - DOGE
+    - SHIB
+    - PEPE
+    - WIF
+    - BONK
+    - FLOKI
+    - POPCAT
+    - BRETT
+
+# Pairs actually polled per venue. Keep this tight: every extra pair is
+# another REST call inside the scan interval.
+pairs:
+  spot:
+    - BTC/USDT
+    - ETH/USDT
+    - SOL/USDT
+    - XRP/USDT
+    - AVAX/USDT
+    - LINK/USDT
+    - ARB/USDT
+    - SUI/USDT
+    - DOGE/USDT
+    - SHIB/USDT
+    - PEPE/USDT
+    - WIF/USDT
+    - BONK/USDT
+    - FLOKI/USDT
+    - USDC/USDT
+    - DAI/USDT
+    - FDUSD/USDT
+    - BTC/USDC
+    - ETH/USDC
+    - SOL/USDC
+  perp:
+    - BTC/USDT:USDT
+    - ETH/USDT:USDT
+    - SOL/USDT:USDT
+    - DOGE/USDT:USDT
+    - WIF/USDT:USDT
+    - PEPE/USDT:USDT
+  # Triangular cycles evaluated within a single venue.
+  triangles:
+    - [BTC/USDT, ETH/BTC, ETH/USDT]
+    - [SOL/USDT, SOL/BTC, BTC/USDT]
+    - [ETH/USDC, USDC/USDT, ETH/USDT]
+  # DEX pools watched for the CEX<->DEX and memecoin flow signals.
+  dex_tokens:
+    - { chain: solana,   symbol: WIF/USD,   address: EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm }
+    - { chain: solana,   symbol: BONK/USD,  address: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 }
+    - { chain: solana,   symbol: POPCAT/USD, address: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr }
+    - { chain: ethereum, symbol: PEPE/USD,  address: "0x6982508145454ce325ddbe47a25d4ec3d2311933" }
+    - { chain: base,     symbol: BRETT/USD, address: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }
+
+# Average cost of one on-chain swap, by chain, in USD. Used by cex_dex and
+# memecoin signals; override to match your priority-fee reality.
+gas_usd:
+  ethereum: 6.0
+  base: 0.05
+  solana: 0.02
+  arbitrum: 0.15
+  "*": 1.0
+
+# ---------------------------------------------------------------------------
+# Venues. taker_fee_bps should be YOUR tier, not the public rack rate --
+# using the wrong fee is the single most common way a scanner reports edge
+# that does not exist.
+# ---------------------------------------------------------------------------
+venues:
+  binance:
+    kind: cex
+    ccxt_id: binance
+    enabled: true
+    taker_fee_bps: 10
+    maker_fee_bps: 10
+    min_notional_usd: 10
+    max_notional_usd: 25000
+    rate_limit_ms: 120
+    withdrawal_fee_usd: { USDT: 1.0, USDC: 1.0, BTC: 3.5, ETH: 2.0, SOL: 0.02, "*": 2.0 }
+    inventory: {}
+
+  kraken:
+    kind: cex
+    ccxt_id: kraken
+    enabled: true
+    taker_fee_bps: 26
+    maker_fee_bps: 16
+    min_notional_usd: 10
+    max_notional_usd: 25000
+    rate_limit_ms: 350
+    withdrawal_fee_usd: { USDT: 2.5, USDC: 2.5, BTC: 4.0, ETH: 2.5, SOL: 0.02, "*": 3.0 }
+    inventory: {}
+
+  coinbase:
+    kind: cex
+    ccxt_id: coinbaseexchange
+    enabled: true
+    taker_fee_bps: 40
+    maker_fee_bps: 25
+    min_notional_usd: 10
+    max_notional_usd: 25000
+    rate_limit_ms: 250
+    withdrawal_fee_usd: { USDT: 1.0, USDC: 0.0, BTC: 3.0, ETH: 2.0, "*": 2.0 }
+    inventory: {}
+
+  okx:
+    kind: cex
+    ccxt_id: okx
+    enabled: true
+    taker_fee_bps: 10
+    maker_fee_bps: 8
+    min_notional_usd: 10
+    max_notional_usd: 25000
+    rate_limit_ms: 150
+    withdrawal_fee_usd: { USDT: 1.0, USDC: 1.0, BTC: 2.0, ETH: 1.5, SOL: 0.01, "*": 2.0 }
+    inventory: {}
+
+  bybit:
+    kind: cex
+    ccxt_id: bybit
+    enabled: true
+    taker_fee_bps: 10
+    maker_fee_bps: 2
+    min_notional_usd: 10
+    max_notional_usd: 25000
+    rate_limit_ms: 150
+    withdrawal_fee_usd: { USDT: 1.0, USDC: 1.0, BTC: 2.0, ETH: 1.5, "*": 2.0 }
+    inventory: {}
+
+  # Derivatives venues, used for funding/basis. Same accounts as above but
+  # kept separate so perp risk is capped independently.
+  binance_perp:
+    kind: perp
+    ccxt_id: binanceusdm
+    enabled: true
+    taker_fee_bps: 4.5
+    maker_fee_bps: 2
+    max_notional_usd: 25000
+    rate_limit_ms: 150
+
+  bybit_perp:
+    kind: perp
+    ccxt_id: bybit
+    enabled: true
+    taker_fee_bps: 5.5
+    maker_fee_bps: 2
+    max_notional_usd: 25000
+    rate_limit_ms: 150
+
+  # DEX aggregate quotes (read-only via DexScreener; execution is out of scope
+  # for the automated path and is surfaced as a manual instruction instead).
+  dexscreener:
+    kind: dex
+    enabled: true
+    taker_fee_bps: 30
+    max_notional_usd: 2000
+
+# ---------------------------------------------------------------------------
+# Signals
+# ---------------------------------------------------------------------------
+signals:
+  cross_venue:
+    enabled: true
+    min_gross_bps: 8
+    max_book_levels: 25
+    # Require both legs fillable from existing inventory, otherwise the
+    # opportunity is reported but flagged inventory_ready=false.
+    require_inventory: true
+    transfer_penalty_bps: 12      # risk charge when a transfer is needed
+
+  triangular:
+    enabled: true
+    min_gross_bps: 12
+
+  stablecoin:
+    enabled: true
+    depeg_bps: 25                 # deviation from 1.0000 to care about
+    hard_depeg_bps: 200           # beyond this, assume it is news, stand down
+    redemption_min_usd: 100000    # issuer primary-market minimum
+    redemption_days: 1
+
+  funding_basis:
+    enabled: true
+    min_annualized_pct: 8         # carry must beat this to open
+    exit_annualized_pct: 2        # unwind below this
+    max_basis_bps: 250            # above this the perp is a squeeze, not carry
+
+  cex_dex:
+    enabled: true
+    min_gross_bps: 60             # DEX legs need a much wider gate
+    max_price_impact_bps: 80
+    min_pool_liquidity_usd: 250000
+
+  memecoin_flow:
+    enabled: true
+    min_liquidity_usd: 150000
+    min_volume_24h_usd: 500000
+    min_pair_age_hours: 24
+    max_fdv_to_liquidity: 60      # thin float over deep FDV = exit risk
+    momentum_5m_pct: 4
+    min_buy_sell_ratio: 1.4
+
+# ---------------------------------------------------------------------------
+# Risk. These are hard stops -- the execution layer cannot override them.
+# ---------------------------------------------------------------------------
+risk:
+  max_notional_per_trade_usd: 1000
+  max_notional_per_venue_usd: 5000
+  max_open_notional_usd: 10000
+  max_daily_loss_usd: 250
+  max_daily_trades: 50
+  max_consecutive_losses: 3
+  class_caps_usd:
+    major: 2500
+    alt: 1000
+    stable: 5000
+    meme: 250
+    perp: 2000
+  min_net_edge_bps: 15
+  min_expected_pnl_usd: 5
+  min_confidence: 0.55
+  max_quote_age_ms: 2500
+  max_slippage_bps: 50
+  persistence_ticks: 2
+  max_venue_concentration: 0.6
+  killswitch_file: .coinwatch_kill
