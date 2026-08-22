@@ -124,7 +124,15 @@ class SignalConfig:
 @dataclass
 class Config:
     mode: Mode = Mode.SCAN
-    scan_interval_s: int = 15
+    #: 'rest' polls order books each tick; 'websocket' replicates them
+    #: locally and makes each tick a memory read. See feeds/ws.py.
+    feed: str = "rest"
+    #: Float so a websocket setup can scan sub-second, which is the whole
+    #: point of running one.
+    scan_interval_s: float = 15.0
+    ws_depth: int = 25
+    ws_max_book_age_ms: int = 5000
+    ws_warmup_timeout_s: float = 10.0
     probe_notional_usd: Decimal = Decimal("1000")
     universe: dict[str, list[str]] = field(default_factory=dict)
     pairs: dict[str, Any] = field(default_factory=dict)
@@ -234,7 +242,11 @@ def load_config(path: Optional[str] = None) -> Config:
 
     cfg = Config(
         mode=Mode(raw.get("mode", "scan")),
-        scan_interval_s=int(raw.get("scan_interval_s", 15)),
+        feed=str(raw.get("feed", "rest")).lower(),
+        scan_interval_s=float(raw.get("scan_interval_s", 15)),
+        ws_depth=int(raw.get("ws_depth", 25)),
+        ws_max_book_age_ms=int(raw.get("ws_max_book_age_ms", 5000)),
+        ws_warmup_timeout_s=float(raw.get("ws_warmup_timeout_s", 10)),
         probe_notional_usd=_dec(raw.get("probe_notional_usd"), "1000"),
         universe={k: list(v or []) for k, v in (raw.get("universe") or {}).items()},
         pairs=raw.get("pairs") or {},
@@ -256,6 +268,8 @@ def load_config(path: Optional[str] = None) -> Config:
     # Environment overrides -- these win over any file.
     if os.environ.get("COINWATCH_MODE"):
         cfg.mode = Mode(os.environ["COINWATCH_MODE"].lower())
+    if os.environ.get("COINWATCH_FEED"):
+        cfg.feed = os.environ["COINWATCH_FEED"].lower()
     if os.environ.get("COINWATCH_DB"):
         cfg.db_path = os.environ["COINWATCH_DB"]
     if os.environ.get("COINWATCH_MAX_TRADE_USD"):

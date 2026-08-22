@@ -31,7 +31,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--config", "-c", help="user config YAML merged over defaults")
     p.add_argument("--db", help="override SQLite path")
-    p.add_argument("--interval", type=int, help="scan interval seconds")
+    p.add_argument("--interval", type=float,
+                   help="scan interval seconds (fractional is fine on websocket)")
+    p.add_argument("--feed", choices=["rest", "websocket"],
+                   help="spot book source; websocket replicates books locally "
+                        "so each scan is a memory read")
     p.add_argument("--ticks", type=int, help="stop after N scans (default: forever)")
     p.add_argument("-v", "--verbose", action="store_true")
 
@@ -74,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         cfg.db_path = args.db
     if args.interval:
         cfg.scan_interval_s = args.interval
+    if args.feed:
+        cfg.feed = args.feed
 
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else getattr(

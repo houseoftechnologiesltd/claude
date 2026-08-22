@@ -9,7 +9,24 @@
 #   live  - place real orders (also requires COINWATCH_MODE=live and --confirm)
 mode: scan
 
+# Spot order-book source.
+#   rest      - poll fetch_order_book each tick. Simple, works anywhere, but a
+#               15s interval means an edge lasting 2s is never even observed.
+#   websocket - replicate books locally from ccxt.pro diff streams; each scan
+#               becomes a memory read. Perp funding and DEX pools stay on REST
+#               either way -- an 8h funding cash flow gains nothing from a socket.
+# Pair this with a co-located host: a VPS in the venue's own cloud region is a
+# bigger latency win than any code change here, and costs no engineering time.
+feed: rest
+
+# Fractional values are fine and are the point of running websockets.
+# On REST keep this >= 10s or you will hit rate limits.
 scan_interval_s: 15
+
+# --- websocket settings (ignored when feed: rest) ---
+ws_depth: 25                # book levels to replicate per symbol
+ws_max_book_age_ms: 5000    # a replica older than this is withheld, not traded
+ws_warmup_timeout_s: 10     # how long to wait for first books before scanning
 
 # Notional used to *price* an opportunity when walking the book. Real trade
 # size is decided by the risk engine, never by the signal.

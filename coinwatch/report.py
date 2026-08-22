@@ -43,6 +43,19 @@ def print_status(store: Store, limit: int = 15) -> None:
     else:
         print("(no opportunities recorded yet)")
 
+    feeds = store.feed_health_summary()
+    if feeds:
+        print("\n--- feed health (websocket) ---")
+        print(f"{'venue':<14}{'state':>10}{'lag p50':>10}{'lag p95':>10}"
+              f"{'upd/s':>9}{'symbols':>10}{'reconn':>8}")
+        for f in feeds:
+            print(
+                f"{f['venue']:<14}{f['state']:>10}{f['lag_p50_ms']:>9.0f}ms"
+                f"{f['lag_p95_ms']:>9.0f}ms{f['updates_per_s']:>9.1f}"
+                f"{f['symbols_live']:>6}/{f['symbols_expected']:<3}"
+                f"{f['reconnects']:>8}"
+            )
+
     print("\n--- open/recent positions ---")
     pos = store.positions_summary(8)
     if pos:
@@ -79,6 +92,7 @@ def render_dashboard(store: Store, path: str) -> str:
     rejections = store.rejection_reasons(12)
     positions = store.positions_summary(30)
     scans = store.scan_stats(120)
+    feeds = store.feed_health_summary()
 
     def esc(text) -> str:
         return (
@@ -120,6 +134,23 @@ def render_dashboard(store: Store, path: str) -> str:
         f"<td>{'open' if not p['closed'] else esc(p['close_reason'] or 'closed')}</td></tr>"
         for p in positions
     )
+    feed_rows = "".join(
+        f"<tr><td>{esc(f['venue'])}</td><td>{esc(f['state'])}</td>"
+        f"<td class='num'>{f['lag_p50_ms']:.0f}</td>"
+        f"<td class='num'>{f['lag_p95_ms']:.0f}</td>"
+        f"<td class='num'>{f['updates_per_s']:.1f}</td>"
+        f"<td class='num'>{f['symbols_live']}/{f['symbols_expected']}</td>"
+        f"<td class='num'>{f['reconnects']}</td>"
+        f"<td class='num'>{f['nonce_regressions']}</td></tr>"
+        for f in feeds
+    )
+    feed_section = f"""<h2>Feed health</h2>
+<div class="wrap"><table>
+<tr><th>venue</th><th>state</th><th class="num">lag p50 ms</th>
+<th class="num">lag p95 ms</th><th class="num">upd/s</th><th class="num">symbols</th>
+<th class="num">reconnects</th><th class="num">seq regressions</th></tr>
+{feed_rows}</table></div>""" if feeds else ""
+
     scan_ok = sum(1 for s in scans if not json.loads(s["errors_json"] or "{}"))
     avg_ms = sum(s["duration_ms"] for s in scans) / len(scans) if scans else 0
 
@@ -179,6 +210,7 @@ tr.approved td {{ font-weight: 600; }}
   <div class="card"><div class="v">{len(scans)}</div>
     <div class="k">scans ({scan_ok} clean, avg {avg_ms:.0f}ms)</div></div>
 </div>
+{feed_section}
 <h2>Per-signal scoreboard</h2>
 <div class="wrap"><table>
 <tr><th>signal</th><th class="num">seen</th><th class="num">approved</th>

@@ -8,10 +8,10 @@ still has to pass a risk engine that assumes the signal is wrong.
 
 ```
 feeds  ─►  snapshot  ─►  signals  ─►  rank  ─►  risk  ─►  execute  ─►  persist
-(ccxt,      (books,      (price      (best     (hard      (paper /     (SQLite:
- dexscreener, funding,    edges,      first)    limits,     live IOC     every opp,
- synthetic)   pools)      flagged)              sizing)     legs)        order, fill,
-                                                                         rejection)
+(REST or    (books,      (price      (best     (hard      (paper /     (SQLite:
+ websocket,  funding,     edges,      first)    limits,     live IOC     every opp,
+ dexscreener,pools)       flagged)              sizing)     legs)        order, fill,
+ synthetic)                                                              rejection)
 ```
 
 ## The signals
@@ -48,6 +48,49 @@ Public "arb scanners" mostly report edges that don't exist. The defenses here:
   withdrawal fees don't shrink with it. The edge is re-tested at the reduced
   size and rejected if it collapses.
 
+## Feed modes: REST vs websocket
+
+REST polling at a 15s interval does not make the scanner slow so much as
+**blind** — an edge that lives for two seconds is never observed at all. The
+websocket feed replicates each venue's L2 book locally from diff streams, so a
+scan becomes a memory read instead of a network round trip.
+
+```bash
+python -m coinwatch --feed websocket --interval 0.5 paper
+```
+
+Both modes sit behind the same `Feed` interface, so nothing downstream knows
+which is in use — the signals, cost model, risk engine and executor are
+untouched by the swap. Set it per-run with `--feed`, or `feed: websocket` in
+the config.
+
+| | REST | websocket |
+|---|---|---|
+| book age at scan time | up to one full interval | milliseconds |
+| cost of a scan tick | one HTTP call per pair per venue | a dict copy |
+| sensible `scan_interval_s` | 10s+ (rate limits) | 0.25–1s |
+| perp funding, DEX pools | REST | **still REST** |
+
+Perps and pools deliberately stay on REST in both modes: funding is an 8-hour
+scheduled cash flow and pool state is bounded by block time, so neither gains
+anything from a socket except more moving parts.
+
+**Replication is verified, not assumed.** `ccxt.pro` owns the per-venue
+snapshot-and-diff protocol — hand-rolling that is how a replica silently drifts
+and you end up trading off a book that does not exist. On top of it this feed
+adds sequence-regression detection, staleness expiry (a book nobody has updated
+in `ws_max_book_age_ms` is withheld from the snapshot, not traded), crossed-book
+rejection, and reconnect-with-backoff. Feed health — lag p50/p95, updates/sec,
+reconnects, sequence regressions — is recorded every tick and shown by
+`status` and `report`, so the upgrade is measurable rather than assumed.
+
+> **The bigger latency win is not code.** A VPS in the venue's own cloud region
+> takes order round-trip from ~200ms to single digits, and costs no engineering
+> time at all. Note the physics this exposes: you cannot be co-located with both
+> Tokyo and Virginia, so cross-venue arb between distant venues has an
+> irreducible floor — which is exactly why pre-positioned inventory (the
+> `inventory:` config block) matters more than raw speed.
+
 ## Quickstart
 
 ```bash
@@ -58,6 +101,9 @@ python -m coinwatch demo --stress --ticks 30 --interval 1
 
 # Live market data, detection only (no orders of any kind):
 python -m coinwatch scan
+
+# Same, but on replicated websocket books at 2 scans/second:
+python -m coinwatch --feed websocket --interval 0.5 scan
 
 # Simulated fills against live books (run this for at least a week):
 python -m coinwatch paper
@@ -160,16 +206,26 @@ pip install -r requirements-dev.txt
 cd tests && python -m pytest -q
 ```
 
-42 tests cover the book-walking arithmetic, each signal against hand-built
+54 tests cover the book-walking arithmetic, each signal against hand-built
 books with known answers, every risk gate, the four-condition live gate, the
-abort/unwind path, position lifecycle, and full-pipeline determinism.
+abort/unwind path, position lifecycle, full-pipeline determinism, and the
+websocket feed's replication, staleness, crossed-book, sequence-regression,
+reconnect and shutdown paths (driven by a fake exchange, so no network).
 
 ## Honest limitations
 
-- REST polling, not websockets: scan latency is seconds. This wins on carry,
-  stablecoin reversion, and persistence-confirmed dislocations — not on
-  latency races against colocated HFT. The persistence gate exists precisely
-  because sub-second edges seen over REST are already gone.
+- Even on websockets this is not an HFT system, and should not try to be.
+  It reaches single-digit-millisecond book latency on a co-located host, which
+  opens up long-tail alts where nobody is co-located — but it will not beat a
+  colocated, kernel-bypass desk to a BTC/USDT spread, and the 491 cross-venue
+  candidates averaging −53bps in testing are an accurate reading of that
+  market, not a bug. The durable edges here are the latency-immune ones:
+  funding carry, stablecoin reversion, and CEX↔DEX, where the clock is the
+  block rather than the wire.
+- The persistence gate is resolution-dependent, not obsolete: on REST it means
+  "survived N ticks at 15s"; on websockets, lower `persistence_ticks` and lean
+  on `ws_max_book_age_ms` instead. It still catches stale caches, corrupt
+  books, and quotes whose resting order is already gone.
 - The DEX side is read-only by design; on-chain execution (private relays,
   slippage-bounded router calls) is a deliberate manual step.
 - Funding accrual between scans is linear-in-time at the current rate — a

@@ -16,7 +16,10 @@ from decimal import Decimal
 from typing import Callable, Optional
 
 from .config import Config, dex_tokens, perp_pairs, spot_pairs
-from .feeds import CcxtPerpFeed, CcxtSpotFeed, CompositeFeed, DexScreenerFeed, SyntheticFeed
+from .feeds import (
+    CcxtPerpFeed, CcxtSpotFeed, CompositeFeed, DexScreenerFeed, SyntheticFeed,
+    WebsocketSpotFeed,
+)
 from .feeds.base import Feed, fresh_snapshot
 from .execution.router import ExecutionRouter
 from .positions import PositionManager
@@ -33,19 +36,55 @@ log = logging.getLogger(__name__)
 
 def build_feeds(cfg: Config, synthetic: bool = False, seed: int = 7,
                 stress: bool = False) -> Feed:
+    """Assemble the feed set for this run.
+
+    Spot books come from either REST polling or replicated websocket books --
+    the two are interchangeable behind the Feed interface, so switching is a
+    config change and nothing downstream notices. Perp funding and DEX pools
+    stay on REST in both modes: an 8-hour funding cash flow and a pool bounded
+    by block time get nothing from a socket except more moving parts.
+    """
     if synthetic:
         return SyntheticFeed(cfg, seed=seed, stress=stress)
     feeds: list[Feed] = []
     spot = spot_pairs(cfg)
+    use_ws = cfg.feed == "websocket"
     for venue in cfg.enabled_venues("cex"):
-        feeds.append(CcxtSpotFeed(cfg, venue, spot))
+        if use_ws:
+            feeds.append(WebsocketSpotFeed(
+                cfg, venue, spot,
+                depth=cfg.ws_depth,
+                max_book_age_ms=cfg.ws_max_book_age_ms,
+                warmup_timeout_s=cfg.ws_warmup_timeout_s,
+            ))
+        else:
+            feeds.append(CcxtSpotFeed(cfg, venue, spot))
     perps = perp_pairs(cfg)
     for venue in cfg.enabled_venues("perp"):
         feeds.append(CcxtPerpFeed(cfg, venue, perps))
     tokens = dex_tokens(cfg)
     if tokens and any(v.name == "dexscreener" for v in cfg.enabled_venues("dex")):
         feeds.append(DexScreenerFeed(cfg, tokens))
-    return CompositeFeed(feeds, timeout_s=min(10.0, cfg.scan_interval_s * 0.8))
+    # A websocket poll is a memory read, so the composite timeout only needs
+    # to cover the REST feeds still in the set.
+    timeout = max(2.0, min(10.0, cfg.scan_interval_s * 0.8))
+    return CompositeFeed(feeds, timeout_s=timeout)
+
+
+def feed_health_reports(feed: Feed) -> list[dict]:
+    """Collect health from any websocket feeds inside a (possibly composite) feed."""
+    members = getattr(feed, "feeds", [feed])
+    return [
+        f.health.as_dict() for f in members
+        if isinstance(f, WebsocketSpotFeed)
+    ]
+
+
+def start_feed(feed: Feed) -> None:
+    """Open sockets ahead of the first scan so tick one is not empty."""
+    for member in getattr(feed, "feeds", [feed]):
+        if isinstance(member, WebsocketSpotFeed):
+            member.start(block_until_warm=True)
 
 
 class ScanResult:
@@ -54,6 +93,7 @@ class ScanResult:
         self.opportunities: list[Opportunity] = []
         self.decisions: dict[str, RiskDecision] = {}
         self.executions: list[ExecutionResult] = []
+        self.feed_health: list[dict] = []
         self.duration_ms: int = 0
 
     @property
@@ -99,6 +139,7 @@ class Engine:
         )
         self._stop = False
         self.on_scan: Optional[Callable[[ScanResult], None]] = None
+        start_feed(self.feed)
 
     # -- one tick -----------------------------------------------------------
     def scan_once(self) -> ScanResult:
@@ -180,6 +221,10 @@ class Engine:
 
         self.ctx.decay()
         self.store.save_risk_state(self.risk.state)
+        health = feed_health_reports(self.feed)
+        if health:
+            self.store.record_feed_health(snapshot.ts_ms, health)
+            result.feed_health = health
         result.duration_ms = int((time.time() - started) * 1000)
         self.store.record_scan(
             ts_ms=snapshot.ts_ms,
@@ -207,12 +252,17 @@ class Engine:
             tick += 1
             try:
                 result = self.scan_once()
+                lag = ""
+                if result.feed_health:
+                    worst = max(h["lag_p95_ms"] for h in result.feed_health)
+                    rate = sum(h["updates_per_s"] for h in result.feed_health)
+                    lag = f" | feed p95 {worst:.0f}ms, {rate:.0f} upd/s"
                 log.info(
                     "tick %d: %d books, %d opportunities, %d approved, "
-                    "%d executed in %dms",
+                    "%d executed in %dms%s",
                     tick, len(result.snapshot.books), len(result.opportunities),
                     len(result.approved), len(result.executions),
-                    result.duration_ms,
+                    result.duration_ms, lag,
                 )
             except Exception as exc:  # noqa: BLE001
                 log.exception("scan failed: %s", exc)

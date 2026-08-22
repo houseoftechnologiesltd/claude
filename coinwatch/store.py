@@ -127,6 +127,24 @@ CREATE TABLE IF NOT EXISTS positions (
 );
 CREATE INDEX IF NOT EXISTS idx_pos_open ON positions(closed);
 
+CREATE TABLE IF NOT EXISTS feed_health (
+    ts_ms INTEGER NOT NULL,
+    venue TEXT NOT NULL,
+    state TEXT NOT NULL,
+    updates INTEGER NOT NULL,
+    updates_per_s REAL NOT NULL,
+    lag_p50_ms REAL NOT NULL,
+    lag_p95_ms REAL NOT NULL,
+    reconnects INTEGER NOT NULL,
+    nonce_regressions INTEGER NOT NULL,
+    resyncs INTEGER NOT NULL,
+    symbols_live INTEGER NOT NULL,
+    symbols_expected INTEGER NOT NULL,
+    last_error TEXT,
+    PRIMARY KEY (ts_ms, venue)
+);
+CREATE INDEX IF NOT EXISTS idx_fh_ts ON feed_health(ts_ms);
+
 CREATE TABLE IF NOT EXISTS scans (
     ts_ms INTEGER PRIMARY KEY,
     books INTEGER NOT NULL,
@@ -240,6 +258,40 @@ class Store:
                     json.dumps(errors), duration_ms,
                 ),
             )
+
+    def record_feed_health(self, ts_ms: int, reports: list[dict]) -> None:
+        if not reports:
+            return
+        with self._cursor() as cur:
+            cur.executemany(
+                "INSERT OR REPLACE INTO feed_health VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [
+                    (
+                        ts_ms, r["venue"], r["state"], r["updates"],
+                        r["updates_per_s"], r["lag_p50_ms"], r["lag_p95_ms"],
+                        r["reconnects"], r["nonce_regressions"], r["resyncs"],
+                        r["symbols_live"], r["symbols_expected"],
+                        r.get("last_error", ""),
+                    )
+                    for r in reports
+                ],
+            )
+
+    def feed_health_summary(self) -> list[dict]:
+        """Latest health row per venue, plus the worst lag seen."""
+        with self._cursor() as cur:
+            rows = cur.execute(
+                """
+                SELECT f.*, m.worst_p95
+                FROM feed_health f
+                JOIN (
+                    SELECT venue, MAX(ts_ms) AS ts_ms, MAX(lag_p95_ms) AS worst_p95
+                    FROM feed_health GROUP BY venue
+                ) m ON m.venue = f.venue AND m.ts_ms = f.ts_ms
+                ORDER BY f.venue
+                """
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     def save_risk_state(self, state: RiskState) -> None:
         with self._cursor() as cur:
