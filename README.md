@@ -187,6 +187,34 @@ The knobs that matter most, in order: per-venue `taker_fee_bps`, the
 `risk:` block (all hard limits), per-venue `inventory:`, and
 `signals.<name>.min_*` gates.
 
+## Previewing the websocket upgrade
+
+```bash
+python tools/ws_preview.py              # both parts
+python tools/ws_preview.py --part a     # observability analysis only
+```
+
+**Part A** is a deterministic sampling analysis. Given a stated lifetime
+distribution for dislocations (lognormal, median ~2.2s — a parameter at the top
+of the file), it counts how many events each scan cadence can observe at all,
+and how many survive the persistence gate:
+
+| cadence | seen | tradable (≥2 ticks inside the event) |
+|---|---|---|
+| REST @ 15s | 25% | **3%** |
+| REST @ 10s | 33% | 5% |
+| WS @ 1s | 89% | 59% |
+| WS @ 0.5s | 95% | **84%** |
+| WS @ 0.25s | 99% | 94% |
+
+The sampling arithmetic is exact; only the lifetime distribution is assumed.
+The per-lifetime breakdown also shows `persistence_ticks: 2` is nearly
+disqualifying at 15s and almost free at 0.5s — retune the gate with the feed.
+
+**Part B** runs the real Engine, feed, signals, risk and store against a
+synthetic push driver shaped like a ccxt.pro exchange. Only the socket is fake,
+so it exercises the actual replication, verification and health paths.
+
 ## Operations
 
 - `python -m coinwatch status` — P&L, per-signal scoreboard, open positions,
