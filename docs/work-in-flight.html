@@ -1,0 +1,517 @@
+<title>Work in Flight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+:root{
+  --ground:#EDEFF2; --surface:#FFFFFF; --surface-2:#F5F7FA; --surface-3:#E7EBF0;
+  --line:#DBE0E7; --line-strong:#BFC8D3;
+  --ink:#141A21; --ink-2:#4B5563; --ink-3:#79838F;
+  --accent:#1D5BD6; --accent-soft:#E3ECFC; --accent-line:#B9CDF2;
+  --live:#0A7F58; --live-soft:#DDF2E9; --live-line:#9FD9C2;
+  --wait:#95560A; --wait-soft:#FBEEDB; --wait-line:#EBCB96;
+  --stop:#AB3A15; --stop-soft:#FAE5DD; --stop-line:#EDBAA6;
+  --idle:#6B7684; --idle-soft:#E6EAEF; --idle-line:#CBD3DC;
+  --shadow:0 1px 2px rgba(20,26,33,.06), 0 8px 24px -12px rgba(20,26,33,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0F1218; --surface:#161A21; --surface-2:#1C212A; --surface-3:#232935;
+    --line:#272E39; --line-strong:#3B434F;
+    --ink:#DFE5ED; --ink-2:#A3AEBC; --ink-3:#7A848F;
+    --accent:#7BA5FF; --accent-soft:#1A2540; --accent-line:#2E4372;
+    --live:#45CE99; --live-soft:#0F2E26; --live-line:#1E5745;
+    --wait:#E8AB55; --wait-soft:#302510; --wait-line:#5B4520;
+    --stop:#F08661; --stop-soft:#341C14; --stop-line:#613326;
+    --idle:#8B95A3; --idle-soft:#20262F; --idle-line:#333B47;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0F1218; --surface:#161A21; --surface-2:#1C212A; --surface-3:#232935;
+  --line:#272E39; --line-strong:#3B434F;
+  --ink:#DFE5ED; --ink-2:#A3AEBC; --ink-3:#7A848F;
+  --accent:#7BA5FF; --accent-soft:#1A2540; --accent-line:#2E4372;
+  --live:#45CE99; --live-soft:#0F2E26; --live-line:#1E5745;
+  --wait:#E8AB55; --wait-soft:#302510; --wait-line:#5B4520;
+  --stop:#F08661; --stop-soft:#341C14; --stop-line:#613326;
+  --idle:#8B95A3; --idle-soft:#20262F; --idle-line:#333B47;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:Archivo,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:40px 24px 88px; display:flex; flex-direction:column; gap:44px}
+h1,h2,h3{margin:0; text-wrap:balance; font-weight:600; letter-spacing:-.015em}
+p{margin:0}
+a{color:var(--accent); text-decoration:none; border-bottom:1px solid var(--accent-line)}
+a:hover{border-bottom-color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:3px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums}
+.prose{font-family:Newsreader,Georgia,serif; font-size:16.5px; line-height:1.6; color:var(--ink-2)}
+.eyebrow{
+  font-size:11px; font-weight:700; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* ---------- masthead ---------- */
+.mast{display:flex; flex-direction:column; gap:18px}
+.mast-top{display:flex; flex-wrap:wrap; align-items:baseline; gap:14px 20px; justify-content:space-between}
+.mast h1{font-size:clamp(30px,4.4vw,42px); letter-spacing:-.03em}
+.stamp{font-size:12px; color:var(--ink-3); display:flex; gap:8px; align-items:center}
+.pulse{width:7px; height:7px; border-radius:50%; background:var(--live); box-shadow:0 0 0 3px var(--live-soft)}
+@media (prefers-reduced-motion:no-preference){
+  .pulse{animation:blip 2.6s ease-in-out infinite}
+  @keyframes blip{0%,100%{opacity:1}50%{opacity:.35}}
+}
+.tally{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.tally div{background:var(--surface); padding:14px 16px; display:flex; flex-direction:column; gap:2px}
+.tally b{font-family:"JetBrains Mono",monospace; font-size:26px; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.tally span{font-size:11.5px; color:var(--ink-3); letter-spacing:.02em}
+
+/* ---------- attention strip ---------- */
+.attn{border:1px solid var(--wait-line); background:var(--wait-soft); border-radius:12px; padding:18px 20px; display:flex; flex-direction:column; gap:12px}
+.attn-h{display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--wait)}
+.attn ol{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:9px; font-size:14.5px; color:var(--ink)}
+.attn li::marker{font-family:"JetBrains Mono",monospace; font-weight:700; color:var(--wait)}
+.attn q{font-family:Newsreader,Georgia,serif; font-style:italic; color:var(--ink-2)}
+
+/* ---------- section ---------- */
+section{display:flex; flex-direction:column; gap:18px}
+.sec-h{display:flex; align-items:baseline; gap:14px; border-bottom:1px solid var(--line-strong); padding-bottom:10px; flex-wrap:wrap}
+.sec-h h2{font-size:19px}
+.sec-h .note{font-size:12.5px; color:var(--ink-3); margin-left:auto}
+
+/* ---------- schedule lanes ---------- */
+.board{border:1px solid var(--line); background:var(--surface); border-radius:12px; box-shadow:var(--shadow); overflow-x:auto}
+.board-inner{min-width:660px; padding:20px 22px 16px}
+.hours{display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:end; margin-bottom:8px}
+.hour-scale{position:relative; height:16px}
+.hour-scale span{position:absolute; top:0; transform:translateX(-50%); font-family:"JetBrains Mono",monospace; font-size:10px; color:var(--ink-3)}
+.lane{display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:center; padding:7px 0}
+.lane-name{font-size:12.5px; font-weight:500; color:var(--ink-2); text-align:right; line-height:1.25}
+.rail{position:relative; height:22px; border-radius:4px; background:var(--surface-2); border:1px solid var(--line)}
+.gridlines{position:absolute; inset:0; overflow:hidden; border-radius:3px}
+.gridlines i{position:absolute; top:0; bottom:0; width:1px; background:var(--line)}
+.fire{position:absolute; top:50%; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.fire.sm{width:5px; height:5px; margin:-2.5px 0 0 -2.5px; box-shadow:0 0 0 2px var(--accent-soft)}
+.fire.past{background:var(--idle); box-shadow:0 0 0 3px var(--idle-soft)}
+.fire.sm.past{box-shadow:0 0 0 2px var(--idle-soft)}
+.fire.dim{background:transparent; border:1.5px dashed var(--line-strong); box-shadow:none}
+.now{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--stop); border-radius:2px; z-index:2}
+.now::after{content:""; position:absolute; top:-4px; left:-3px; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid var(--stop)}
+.board-foot{display:flex; flex-wrap:wrap; gap:8px 20px; padding-top:12px; margin-top:6px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-3)}
+.key{display:flex; align-items:center; gap:7px}
+.key i{width:9px; height:9px; border-radius:50%; display:inline-block}
+
+/* ---------- cards ---------- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px}
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  padding:18px 20px; display:flex; flex-direction:column; gap:12px; box-shadow:var(--shadow);
+}
+.card-top{display:flex; align-items:flex-start; gap:12px; justify-content:space-between}
+.card h3{font-size:16px; letter-spacing:-.01em; line-height:1.3}
+.chip{
+  flex:none; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  padding:3px 9px; border-radius:999px; border:1px solid; white-space:nowrap;
+}
+.chip.live{color:var(--live); background:var(--live-soft); border-color:var(--live-line)}
+.chip.armed{color:var(--accent); background:var(--accent-soft); border-color:var(--accent-line)}
+.chip.wait{color:var(--wait); background:var(--wait-soft); border-color:var(--wait-line)}
+.chip.stop{color:var(--stop); background:var(--stop-soft); border-color:var(--stop-line)}
+.chip.idle{color:var(--idle); background:var(--idle-soft); border-color:var(--idle-line)}
+.card .desc{font-family:Newsreader,Georgia,serif; font-size:15px; line-height:1.5; color:var(--ink-2)}
+.meta{display:flex; flex-direction:column; gap:5px; border-top:1px dashed var(--line); padding-top:11px; margin-top:auto}
+.row{display:flex; gap:12px; font-size:12px; align-items:baseline}
+.row dt{flex:none; width:74px; color:var(--ink-3); letter-spacing:.02em}
+.row dd{margin:0; font-family:"JetBrains Mono",monospace; font-variant-numeric:tabular-nums; color:var(--ink-2); font-size:11.5px}
+.flag{font-size:12px; color:var(--wait); display:flex; gap:7px; align-items:flex-start; line-height:1.4}
+.flag::before{content:"▲"; font-size:8px; line-height:1.9; flex:none}
+
+/* ---------- session table ---------- */
+.tbl-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--shadow)}
+table{border-collapse:collapse; width:100%; min-width:620px}
+th{
+  text-align:left; font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-3); padding:12px 16px; background:var(--surface-2); border-bottom:1px solid var(--line);
+}
+td{padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px}
+tr:last-child td{border-bottom:none}
+td.t-name{font-weight:500; width:32%}
+td.t-name small{display:block; font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--ink-3); font-weight:400; margin-top:3px; word-break:break-all}
+td.t-what{color:var(--ink-2); font-family:Newsreader,Georgia,serif; font-size:14.5px}
+td.t-what q{font-style:italic}
+td.t-when{white-space:nowrap; font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+
+/* ---------- coinwatch panel ---------- */
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden}
+.panel-h{padding:20px 22px 18px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:12px 16px; align-items:baseline}
+.panel-h h3{font-size:20px; letter-spacing:-.02em}
+.panel-b{padding:20px 22px; display:flex; flex-direction:column; gap:20px}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.stats div{background:var(--surface-2); padding:12px 14px; display:flex; flex-direction:column; gap:1px}
+.stats b{font-family:"JetBrains Mono",monospace; font-size:19px; font-weight:700; letter-spacing:-.02em}
+.stats span{font-size:10.5px; color:var(--ink-3); letter-spacing:.03em}
+.sig{display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.sig > div{background:var(--surface); padding:11px 15px; display:grid; grid-template-columns:150px 1fr auto; gap:10px 16px; align-items:baseline; font-size:13.5px}
+.sig code{font-family:"JetBrains Mono",monospace; font-size:12.5px; color:var(--accent); font-weight:500}
+.sig p{color:var(--ink-2); font-family:Newsreader,Georgia,serif; font-size:14.5px; line-height:1.45}
+.sig .auto{font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; color:var(--ink-3)}
+.sig .auto.yes{color:var(--live)}
+.sig .auto.no{color:var(--wait)}
+@media (max-width:640px){ .sig > div{grid-template-columns:1fr; gap:4px} }
+.commits{display:flex; flex-direction:column; gap:0; border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.commits div{display:flex; gap:14px; padding:9px 15px; font-size:13px; background:var(--surface); border-bottom:1px solid var(--line); align-items:baseline}
+.commits div:last-child{border-bottom:none}
+.commits .sha{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:var(--accent); flex:none}
+.commits .dt{font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--ink-3); flex:none; margin-left:auto}
+.commits .msg{color:var(--ink-2)}
+
+/* ---------- artifact index ---------- */
+.streams{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px}
+.stream{border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:18px 20px; display:flex; flex-direction:column; gap:14px; box-shadow:var(--shadow)}
+.stream h3{font-size:15px}
+.stream h3 + p{font-size:12.5px; color:var(--ink-3); margin-top:-8px}
+.links{display:flex; flex-direction:column; gap:0}
+.links a{
+  display:flex; align-items:baseline; gap:12px; padding:9px 0; border-bottom:1px solid var(--line);
+  color:var(--ink); font-size:14px; border-left:none; border-right:none; border-top:none;
+}
+.links a:last-child{border-bottom:none}
+.links a:hover{color:var(--accent)}
+.links .d{margin-left:auto; font-family:"JetBrains Mono",monospace; font-size:10.5px; color:var(--ink-3); flex:none}
+.links a::before{content:"↗"; font-size:11px; color:var(--ink-3); flex:none}
+
+footer{border-top:1px solid var(--line-strong); padding-top:18px; font-size:12.5px; color:var(--ink-3); display:flex; flex-direction:column; gap:6px}
+
+@media (max-width:560px){
+  .wrap{padding:28px 16px 64px; gap:34px}
+  .lane, .hours{grid-template-columns:110px 1fr; gap:10px}
+  .lane-name{font-size:11.5px}
+}
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="mast-top">
+      <h1>Work in Flight</h1>
+      <div class="stamp mono"><span class="pulse"></span>Tue 25 Aug 2026 · 19:32 UTC / 20:32 BST</div>
+    </div>
+    <p class="prose" style="max-width:66ch">Everything currently running on a schedule, every session still holding state, and everything shipped over the last two weeks. Two workstreams are live: <strong style="color:var(--ink); font-weight:500">CoinWatch</strong>, a crypto arbitrage scanner, and the <strong style="color:var(--ink); font-weight:500">House of Technologies</strong> web presence.</p>
+    <div class="tally">
+      <div><b>5</b><span>routines armed</span></div>
+      <div><b>27</b><span>fires per weekday</span></div>
+      <div><b>4</b><span>parked sessions</span></div>
+      <div><b>7,508</b><span>lines of CoinWatch</span></div>
+      <div><b>8</b><span>published artifacts</span></div>
+    </div>
+  </header>
+
+  <div class="attn">
+    <div class="attn-h"><span>Waiting on you — 3 items</span></div>
+    <ol>
+      <li><strong>Squarespace page cleanup</strong> is stopped on a question: <q>Which one — and if it's the URL, is the page live?</q> Nothing was pushed, so that branch is empty. <em>Idle since 23 Aug.</em></li>
+      <li><strong>Build new application</strong> is stopped on <q>Which way do you want to go?</q> — an unanswered direction choice from 20 Aug. Also nothing pushed.</li>
+      <li><strong>Three routines email you via Gmail</strong>, and the Gmail connector is not authorized in this session. Worth confirming their recent runs actually landed in your inbox rather than falling back to chat.</li>
+    </ol>
+  </div>
+
+  <section>
+    <div class="sec-h">
+      <h2>Today's firing schedule</h2>
+      <span class="note mono">24h · UTC · Tuesday</span>
+    </div>
+    <div class="board">
+      <div class="board-inner">
+        <div class="hours">
+          <div></div>
+          <div class="hour-scale">
+            <span style="left:0%">00</span><span style="left:16.67%">04</span><span style="left:25%">06</span>
+            <span style="left:33.33%">08</span><span style="left:50%">12</span><span style="left:66.67%">16</span>
+            <span style="left:75%">18</span><span style="left:91.67%">22</span>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-name">Solana Meme Scanner<br><span class="mono" style="font-size:10.5px; color:var(--ink-3)">hourly</span></div>
+          <div class="rail">
+            <div class="gridlines">
+              <i style="left:16.67%"></i><i style="left:33.33%"></i><i style="left:50%"></i><i style="left:66.67%"></i><i style="left:83.33%"></i>
+            </div>
+            <span class="fire sm past" style="left:0.49%"></span><span class="fire sm past" style="left:4.66%"></span>
+            <span class="fire sm past" style="left:8.82%"></span><span class="fire sm past" style="left:12.99%"></span>
+            <span class="fire sm past" style="left:17.15%"></span><span class="fire sm past" style="left:21.32%"></span>
+            <span class="fire sm past" style="left:25.49%"></span><span class="fire sm past" style="left:29.65%"></span>
+            <span class="fire sm past" style="left:33.82%"></span><span class="fire sm past" style="left:37.99%"></span>
+            <span class="fire sm past" style="left:42.15%"></span><span class="fire sm past" style="left:46.32%"></span>
+            <span class="fire sm past" style="left:50.49%"></span><span class="fire sm past" style="left:54.65%"></span>
+            <span class="fire sm past" style="left:58.82%"></span><span class="fire sm past" style="left:62.99%"></span>
+            <span class="fire sm past" style="left:67.15%"></span><span class="fire sm past" style="left:71.32%"></span>
+            <span class="fire sm past" style="left:75.49%"></span><span class="fire sm past" style="left:79.65%"></span>
+            <span class="fire sm" style="left:83.82%"></span><span class="fire sm" style="left:87.99%"></span>
+            <span class="fire sm" style="left:92.15%"></span><span class="fire sm" style="left:96.32%"></span>
+            <div class="now" style="left:81.4%"></div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-name">Inbox Triage<br><span class="mono" style="font-size:10.5px; color:var(--ink-3)">Mon–Fri</span></div>
+          <div class="rail">
+            <div class="gridlines"><i style="left:16.67%"></i><i style="left:33.33%"></i><i style="left:50%"></i><i style="left:66.67%"></i><i style="left:83.33%"></i></div>
+            <span class="fire past" style="left:16.67%"></span>
+            <div class="now" style="left:81.4%"></div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-name">Crypto Briefing<br><span class="mono" style="font-size:10.5px; color:var(--ink-3)">daily ×2</span></div>
+          <div class="rail">
+            <div class="gridlines"><i style="left:16.67%"></i><i style="left:33.33%"></i><i style="left:50%"></i><i style="left:66.67%"></i><i style="left:83.33%"></i></div>
+            <span class="fire past" style="left:25%"></span><span class="fire past" style="left:75%"></span>
+            <div class="now" style="left:81.4%"></div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-name">Morning Brief<br><span class="mono" style="font-size:10.5px; color:var(--ink-3)">Mon–Fri</span></div>
+          <div class="rail">
+            <div class="gridlines"><i style="left:16.67%"></i><i style="left:33.33%"></i><i style="left:50%"></i><i style="left:66.67%"></i><i style="left:83.33%"></i></div>
+            <span class="fire past" style="left:29.17%"></span>
+            <div class="now" style="left:81.4%"></div>
+          </div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-name">Innovation Brief<br><span class="mono" style="font-size:10.5px; color:var(--ink-3)">Mondays only</span></div>
+          <div class="rail">
+            <div class="gridlines"><i style="left:16.67%"></i><i style="left:33.33%"></i><i style="left:50%"></i><i style="left:66.67%"></i><i style="left:83.33%"></i></div>
+            <span class="fire dim" style="left:33.33%"></span>
+            <div class="now" style="left:81.4%"></div>
+          </div>
+        </div>
+
+        <div class="board-foot">
+          <span class="key"><i style="background:var(--accent)"></i>still to fire today</span>
+          <span class="key"><i style="background:var(--idle)"></i>already fired</span>
+          <span class="key"><i style="border:1.5px dashed var(--line-strong)"></i>not scheduled today</span>
+          <span class="key"><i style="width:2px; height:11px; border-radius:1px; background:var(--stop)"></i>now</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h">
+      <h2>Scheduled routines</h2>
+      <span class="note">All five enabled · cron evaluated in UTC</span>
+    </div>
+    <div class="cards">
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Solana Meme Coin Scanner</h3>
+          <span class="chip live">Live</span>
+        </div>
+        <p class="desc">A paper-trading simulation, hourly. Pulls trending and newly listed Solana tokens, filters on liquidity floor and pool age, runs a risk screen, and only takes a position when zero critical or serious findings come back. Stop loss −15%, take profit +30%, with a daily kill switch. No wallet, no key, no real money anywhere in it.</p>
+        <dl class="meta">
+          <div class="row"><dt>Schedule</dt><dd>7 * * * * — every hour at :07</dd></div>
+          <div class="row"><dt>Last fired</dt><dd>25 Aug 19:10 UTC</dd></div>
+          <div class="row"><dt>Next</dt><dd>25 Aug 20:07 UTC</dd></div>
+        </dl>
+        <p class="flag">Depends on the <span class="mono" style="font-size:11.5px">chainscope</span> tools on your MacBook. When the desktop app is closed the cycle logs a SKIP and waits for the next hour — expected, not a fault.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Crypto Market Briefing</h3>
+          <span class="chip armed">Armed</span>
+        </div>
+        <p class="desc">Twice a day. Market cap and BTC/ETH moves, the biggest gainers with their catalysts, losers for balance, trending sector narratives, and disclosed politician crypto and crypto-adjacent trades. Numeric claims get cross-checked against two sources or flagged unverified. Emailed to you, not left in chat.</p>
+        <dl class="meta">
+          <div class="row"><dt>Schedule</dt><dd>0 6,18 * * * — 07:00 &amp; 19:00 BST</dd></div>
+          <div class="row"><dt>Last fired</dt><dd>25 Aug 18:08 UTC</dd></div>
+          <div class="row"><dt>Next</dt><dd>26 Aug 06:05 UTC</dd></div>
+          <div class="row"><dt>Notify</dt><dd>push + email</dd></div>
+        </dl>
+        <p class="flag">Sends via Gmail — unauthorized in this session. Check the last run landed.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Weekday Inbox Triage</h3>
+          <span class="chip armed">Armed</span>
+        </div>
+        <p class="desc">05:00 London, Monday to Friday. Reads unread Primary inbox mail — a three-day window on Mondays to catch the weekend — sorts it into urgent, important, and FYI, then writes one-line summaries. For the urgent bucket only, it drafts replies in your voice. It never sends them; drafts only, then a triage report to you.</p>
+        <dl class="meta">
+          <div class="row"><dt>Schedule</dt><dd>0 4 * * 1-5 — 05:00 BST</dd></div>
+          <div class="row"><dt>Last fired</dt><dd>25 Aug 04:05 UTC</dd></div>
+          <div class="row"><dt>Next</dt><dd>26 Aug 04:04 UTC</dd></div>
+        </dl>
+        <p class="flag">Sends via Gmail — unauthorized in this session. Check the last run landed.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Weekday Morning Brief</h3>
+          <span class="chip armed">Armed</span>
+        </div>
+        <p class="desc">08:00 London, Monday to Friday. Runs the <span class="mono" style="font-size:12.5px">morning</span> skill across Calendar, Gmail and Slack: today's events, threads where someone asked you something and you haven't replied, and chat mentions ending in an open question. Rendered as an HTML page and delivered to you as a file.</p>
+        <dl class="meta">
+          <div class="row"><dt>Schedule</dt><dd>0 7 * * 1-5 — 08:00 BST</dd></div>
+          <div class="row"><dt>Last fired</dt><dd>25 Aug 07:04 UTC</dd></div>
+          <div class="row"><dt>Next</dt><dd>26 Aug 07:02 UTC</dd></div>
+          <div class="row"><dt>Notify</dt><dd>push</dd></div>
+        </dl>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h3>Weekly Innovation Brief</h3>
+          <span class="chip armed">Armed</span>
+        </div>
+        <p class="desc">Mondays at 09:00 London. Scans the past seven days across quantum, crypto, AI and adjacent emerging tech, then drafts three concrete product or service ideas House of Technologies could actually build — each tied to a specific dated news item, with a why-now and an honest feasibility gut-check.</p>
+        <dl class="meta">
+          <div class="row"><dt>Schedule</dt><dd>0 8 * * 1 — 09:00 BST Mondays</dd></div>
+          <div class="row"><dt>Last fired</dt><dd>24 Aug 08:11 UTC</dd></div>
+          <div class="row"><dt>Next</dt><dd>31 Aug 08:01 UTC</dd></div>
+          <div class="row"><dt>Notify</dt><dd>push</dd></div>
+        </dl>
+        <p class="flag">Sends via Gmail — unauthorized in this session. Check the last run landed.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h">
+      <h2>Sessions</h2>
+      <span class="note">1 running · 2 waiting on you · 2 dormant</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Session</th><th>State</th><th>Where it stands</th><th>Last active</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="t-name">Preview of current and past work<small>claude/preview-current-past-work-crk8mh</small></td>
+            <td><span class="chip live">Running</span></td>
+            <td class="t-what">This one — assembling the board you're reading.</td>
+            <td class="t-when">now</td>
+          </tr>
+          <tr>
+            <td class="t-name">Crypto altcoin arbitrage tracker<small>claude/crypto-arbitrage-tracker-pm283g</small></td>
+            <td><span class="chip armed">Review ready</span></td>
+            <td class="t-what">The CoinWatch build. Left at <q>preview built: 1,490 updates/sec, 25 ms median scan, zero reconnects.</q> Pushed to the remote — the only branch that made it out.</td>
+            <td class="t-when">23 Aug</td>
+          </tr>
+          <tr>
+            <td class="t-name">Squarespace page cleanup<small>claude/squarespace-page-cleanup-1dxixr</small></td>
+            <td><span class="chip wait">Needs you</span></td>
+            <td class="t-what">Blocked on <q>Which one — and if it's the URL, is the page live?</q> Nothing committed or pushed; the branch doesn't exist on the remote.</td>
+            <td class="t-when">23 Aug</td>
+          </tr>
+          <tr>
+            <td class="t-name">Build new application<small>claude/build-app-AeJCG</small></td>
+            <td><span class="chip wait">Needs you</span></td>
+            <td class="t-what">Blocked on <q>Which way do you want to go?</q> — an open direction choice. Started back in March, last touched 20 Aug. Nothing pushed.</td>
+            <td class="t-when">20 Aug</td>
+          </tr>
+          <tr>
+            <td class="t-name">Dispatch background conversation<small>cowork-dispatch-local</small></td>
+            <td><span class="chip idle">Dormant</span></td>
+            <td class="t-what">Background plumbing on the bridge environment, not a project. Safe to ignore.</td>
+            <td class="t-when">12 Jun</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h">
+      <h2>The main build</h2>
+      <span class="note mono">54 tests · 5 commits · 22–23 Aug</span>
+    </div>
+    <div class="panel">
+      <div class="panel-h">
+        <h3>CoinWatch</h3>
+        <p class="prose" style="font-size:15px; flex:1 1 340px">A crypto arbitrage scanner and executor built on one principle — the scanner must be more pessimistic than the market.</p>
+      </div>
+      <div class="panel-b">
+        <div class="stats">
+          <div><b>7,508</b><span>lines of Python</span></div>
+          <div><b>54</b><span>tests</span></div>
+          <div><b>6</b><span>signals</span></div>
+          <div><b>4</b><span>locks to go live</span></div>
+          <div><b>0.5 s</b><span>ws scan interval</span></div>
+        </div>
+
+        <p class="prose">Every edge is priced at depth as a VWAP pair from walking both books — never top of book — then charged fees, slippage, transfers, gas and transit risk. It must survive N consecutive scans before it counts as tradable, and it's measured against each pair's own basis history, so a venue that's persistently richer reads as a fee structure rather than a trade. Rejections are recorded with reasons, because in the first weeks why nothing traded is most of what you learn.</p>
+
+        <div class="sig">
+          <div><code>cross_venue</code><p>Same pair priced apart on two CEXes, at depth, after both taker fees.</p><span class="auto yes">auto</span></div>
+          <div><code>triangular</code><p>A three-pair cycle on one venue returning more than 3× taker fees consume.</p><span class="auto yes">auto</span></div>
+          <div><code>stablecoin</code><p>Venue-local depegs; market-wide ones route to issuer redemption; hard depegs stand down instead of trading.</p><span class="auto yes">auto</span></div>
+          <div><code>funding_basis</code><p>Long spot, short perp, delta-flat, collecting the funding print until carry decays or flips.</p><span class="auto yes">auto</span></div>
+          <div><code>cex_dex</code><p>An AMM pool lagging the CEX print — gated at 60 bps because gas, impact and MEV eat anything smaller.</p><span class="auto no">manual</span></div>
+          <div><code>memecoin_flow</code><p>Directional momentum surviving liquidity, pair age, FDV and turnover filters.</p><span class="auto no">opt-in</span></div>
+        </div>
+
+        <p class="prose">The 23 August work replaced REST polling with a websocket feed that replicates each venue's L2 book locally, turning a scan from a network round trip into a memory read. Replication is verified rather than assumed: sequence-regression detection, staleness expiry, crossed-book rejection and reconnect-with-backoff, with feed health recorded every tick. Perps and pools deliberately stay on REST — funding is an eight-hour cash flow and pool state is bounded by block time, so neither gains anything from a socket except more moving parts.</p>
+
+        <div class="commits">
+          <div><span class="sha">ab18343</span><span class="msg">Document ws_preview in README</span><span class="dt">23 Aug</span></div>
+          <div><span class="sha">ac68177</span><span class="msg">Add ws_preview to README operations section</span><span class="dt">23 Aug</span></div>
+          <div><span class="sha">717e4e8</span><span class="msg">Add ws_preview tool: observability analysis + live websocket demo</span><span class="dt">23 Aug</span></div>
+          <div><span class="sha">80fe4b0</span><span class="msg">Add websocket spot feed with verified local book replication</span><span class="dt">22 Aug</span></div>
+          <div><span class="sha">3d61f13</span><span class="msg">Add CoinWatch: crypto arbitrage scanner/executor</span><span class="dt">22 Aug</span></div>
+        </div>
+
+        <p class="prose">Live mode is deliberately annoying to arm — config, environment variable, an exact <span class="mono" style="font-size:13.5px">--confirm TRADE-REAL-MONEY</span> flag, and venue keys read only from the environment, so a committed config can never hold a secret. Orders are IOC limit, never market; a leg filling under 90% aborts and unwinds everything already filled. <strong style="color:var(--ink); font-weight:500">Nothing has been armed for real money.</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h">
+      <h2>Published artifacts</h2>
+      <span class="note">8 pages, two workstreams</span>
+    </div>
+    <div class="streams">
+      <div class="stream">
+        <h3>CoinWatch &amp; crypto</h3>
+        <p>18–23 Aug</p>
+        <div class="links">
+          <a href="https://claude.ai/code/artifact/d8ef95d4-0bed-4ed1-9d45-eef3a05496e6">CoinWatch<span class="d">23 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/e86cff1d-152a-473b-afe5-a0bd5f79bd95">How CoinWatch Works<span class="d">22 Aug</span></a>
+        </div>
+      </div>
+      <div class="stream">
+        <h3>House of Technologies</h3>
+        <p>13–23 Aug · site, legal, positioning</p>
+        <div class="links">
+          <a href="https://claude.ai/code/artifact/6bb70948-b63f-4b17-bd3d-c863ecd56180">The Receipt Layer<span class="d">21 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/6df9a1ca-74a4-4b75-a4d1-a88f766e3c23">House of Technologies<span class="d">17 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/76e9b152-23b3-4636-a55b-bfbd769f378f">Privacy Policy<span class="d">17 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/43c21ae7-6efd-4d7c-be26-844fbd0667b1">Terms of Service<span class="d">17 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/25b69eeb-9563-43f1-a771-2dc6b6afc6ff">Squarespace Build Guide<span class="d">17 Aug</span></a>
+          <a href="https://claude.ai/code/artifact/a1e7a46d-e5a4-44da-ace1-0c5fbd11eb56">Infrastructure for the Agent Economy<span class="d">13 Aug</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built from the live routine list, session records, the <span class="mono">houseoftechnologiesltd/claude</span> repository, and your published artifact index — 25 Aug 2026, 19:32 UTC.</p>
+    <p>Meme-scanner figures describe a paper-trading simulation. CoinWatch has never been armed for live trading.</p>
+  </footer>
+
+</div>

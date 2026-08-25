@@ -1,0 +1,340 @@
+<title>What's Actually Built</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
+
+<style>
+:root{
+  --paper:#EDF1EF; --card:#FFFFFF; --card-2:#F5F8F6; --sunk:#E4EAE7;
+  --rule:#D3DCD8; --rule-2:#BAC7C2;
+  --ink:#131F1C; --ink-2:#4E5F5B; --ink-3:#7A8985;
+  --ver:#0E5B4C; --ver-bg:#DFEDE8; --ver-line:#9CCCBD;
+  --rec:#7D5E14; --rec-bg:#F4EBD6; --rec-line:#D9C084;
+  --clm:#63706C; --clm-bg:#E6EBE9; --clm-line:#C4CFCB;
+  --alert:#8A3A24; --alert-bg:#F5E4DE; --alert-line:#E0B4A3;
+  --shadow:0 1px 2px rgba(19,31,28,.05), 0 10px 28px -18px rgba(19,31,28,.22);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0B1211; --card:#121B19; --card-2:#17211F; --sunk:#0E1615;
+    --rule:#23302D; --rule-2:#374742;
+    --ink:#E3EAE7; --ink-2:#9CACA7; --ink-3:#75847F;
+    --ver:#54C7A9; --ver-bg:#0F2C26; --ver-line:#1D5548;
+    --rec:#D9AE55; --rec-bg:#2B2211; --rec-line:#584526;
+    --clm:#8B9994; --clm-bg:#1B2422; --clm-line:#333F3B;
+    --alert:#DB8464; --alert-bg:#2C1B15; --alert-line:#5B3527;
+    --shadow:0 1px 2px rgba(0,0,0,.45), 0 10px 28px -18px rgba(0,0,0,.75);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0B1211; --card:#121B19; --card-2:#17211F; --sunk:#0E1615;
+  --rule:#23302D; --rule-2:#374742;
+  --ink:#E3EAE7; --ink-2:#9CACA7; --ink-3:#75847F;
+  --ver:#54C7A9; --ver-bg:#0F2C26; --ver-line:#1D5548;
+  --rec:#D9AE55; --rec-bg:#2B2211; --rec-line:#584526;
+  --clm:#8B9994; --clm-bg:#1B2422; --clm-line:#333F3B;
+  --alert:#DB8464; --alert-bg:#2C1B15; --alert-line:#5B3527;
+  --shadow:0 1px 2px rgba(0,0,0,.45), 0 10px 28px -18px rgba(0,0,0,.75);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:Archivo,"Helvetica Neue",Arial,sans-serif; font-size:15.5px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1020px; margin:0 auto; padding:44px 22px 90px; display:flex; flex-direction:column; gap:48px}
+h1,h2,h3,h4{margin:0; text-wrap:balance}
+p{margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums}
+.prose{font-family:Spectral,Georgia,serif; font-size:17px; line-height:1.58; color:var(--ink-2)}
+.prose strong{color:var(--ink); font-weight:600}
+a{color:var(--ver); text-decoration:none; border-bottom:1px solid var(--ver-line)}
+a:hover{border-bottom-color:var(--ver)}
+a:focus-visible{outline:2px solid var(--ver); outline-offset:3px; border-radius:2px}
+
+/* masthead */
+.mast{display:flex; flex-direction:column; gap:20px; border-bottom:2px solid var(--ink); padding-bottom:28px}
+.kicker{font-family:"IBM Plex Mono",monospace; font-size:11.5px; letter-spacing:.15em; text-transform:uppercase; color:var(--ink-3)}
+.mast h1{font-family:Spectral,Georgia,serif; font-weight:600; font-size:clamp(2.4rem,6.4vw,3.5rem); line-height:1.03; letter-spacing:-.022em}
+.standfirst{font-family:Spectral,Georgia,serif; font-weight:300; font-size:clamp(1.1rem,2.4vw,1.3rem); line-height:1.48; max-width:36em}
+.standfirst b{font-weight:600; color:var(--ver)}
+
+/* verification key */
+.key{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:11px; overflow:hidden}
+.key > div{background:var(--card); padding:16px 18px; display:flex; flex-direction:column; gap:6px}
+.key .n{font-family:"IBM Plex Mono",monospace; font-size:29px; font-weight:600; line-height:1; letter-spacing:-.03em}
+.key .lbl{font-size:12.5px; font-weight:600; letter-spacing:.03em}
+.key .sub{font-size:12px; color:var(--ink-3); line-height:1.4}
+.t-ver .n,.t-ver .lbl{color:var(--ver)}
+.t-rec .n,.t-rec .lbl{color:var(--rec)}
+.t-clm .n,.t-clm .lbl{color:var(--clm)}
+
+/* section */
+section{display:flex; flex-direction:column; gap:20px}
+.sec-h{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; border-bottom:1px solid var(--rule-2); padding-bottom:9px}
+.sec-h h2{font-family:"IBM Plex Mono",monospace; font-size:.78rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--ver)}
+.sec-h .note{margin-left:auto; font-size:12px; color:var(--ink-3)}
+
+/* featured */
+.feature{border:1px solid var(--rule); background:var(--card); border-radius:13px; box-shadow:var(--shadow); overflow:hidden}
+.feature-h{padding:22px 24px 20px; border-bottom:1px solid var(--rule); display:flex; flex-wrap:wrap; gap:12px 16px; align-items:center}
+.feature-h h3{font-family:Spectral,Georgia,serif; font-size:1.9rem; font-weight:600; letter-spacing:-.02em}
+.feature-b{padding:22px 24px; display:flex; flex-direction:column; gap:18px}
+.split{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:18px}
+.known{background:var(--card-2); border:1px solid var(--rule); border-radius:10px; padding:15px 17px; display:flex; flex-direction:column; gap:9px}
+.known h4{font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.11em; text-transform:uppercase; font-weight:600; color:var(--ink-3)}
+.known ul{margin:0; padding-left:17px; display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--ink-2)}
+.known.gap{background:var(--alert-bg); border-color:var(--alert-line)}
+.known.gap h4{color:var(--alert)}
+.known.gap ul{color:var(--ink)}
+
+/* chips */
+.chip{font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; padding:3px 9px; border-radius:4px; border:1px solid; white-space:nowrap; flex:none}
+.chip.ver{color:var(--ver); background:var(--ver-bg); border-color:var(--ver-line)}
+.chip.rec{color:var(--rec); background:var(--rec-bg); border-color:var(--rec-line)}
+.chip.clm{color:var(--clm); background:var(--clm-bg); border-color:var(--clm-line)}
+.tags{display:flex; flex-wrap:wrap; gap:6px}
+.tag{font-family:"IBM Plex Mono",monospace; font-size:10.5px; color:var(--ink-3); border:1px solid var(--rule); border-radius:3px; padding:2px 7px}
+
+/* stack diagram */
+.stack{display:flex; flex-direction:column-reverse; gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:11px; overflow:hidden}
+.layer{background:var(--card); padding:15px 18px; display:grid; grid-template-columns:34px 1fr auto; gap:16px; align-items:center; border-left:4px solid transparent}
+.layer.l-ver{border-left-color:var(--ver)}
+.layer.l-rec{border-left-color:var(--rec)}
+.layer.l-clm{border-left-color:var(--clm-line)}
+.layer .num{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600; color:var(--ink-3)}
+.layer .nm{display:flex; flex-direction:column; gap:2px}
+.layer .nm b{font-size:14.5px; font-weight:600; letter-spacing:-.005em}
+.layer .nm span{font-size:13px; color:var(--ink-2); font-family:Spectral,Georgia,serif}
+.stack-note{font-size:12.5px; color:var(--ink-3); display:flex; gap:8px; align-items:baseline}
+@media (max-width:560px){ .layer{grid-template-columns:28px 1fr; gap:10px} .layer .chip{grid-column:2} }
+
+/* product grid */
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(292px,1fr)); gap:14px}
+.card{background:var(--card); border:1px solid var(--rule); border-radius:11px; padding:18px 20px; display:flex; flex-direction:column; gap:11px; box-shadow:var(--shadow)}
+.card-h{display:flex; align-items:flex-start; gap:11px; justify-content:space-between}
+.card-h h3{font-family:"IBM Plex Mono",monospace; font-size:15px; font-weight:600; letter-spacing:-.01em}
+.card .role{font-family:Spectral,Georgia,serif; font-style:italic; font-size:14.5px; color:var(--ink-3); margin-top:-6px}
+.card .body{font-family:Spectral,Georgia,serif; font-size:15px; line-height:1.5; color:var(--ink-2)}
+.card .foot{margin-top:auto; padding-top:11px; border-top:1px dashed var(--rule); font-size:12px; color:var(--ink-3); display:flex; flex-direction:column; gap:5px}
+.card .foot b{color:var(--ink-2); font-weight:500}
+
+/* table */
+.tbl-wrap{overflow-x:auto; border:1px solid var(--rule); border-radius:11px; background:var(--card); box-shadow:var(--shadow)}
+table{border-collapse:collapse; width:100%; min-width:560px}
+th{text-align:left; font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); padding:12px 16px; background:var(--card-2); border-bottom:1px solid var(--rule)}
+td{padding:13px 16px; border-bottom:1px solid var(--rule); vertical-align:top; font-size:14px}
+tr:last-child td{border-bottom:none}
+td.r{font-family:"IBM Plex Mono",monospace; font-size:12.5px; white-space:nowrap}
+td.w{color:var(--ink-2); font-family:Spectral,Georgia,serif; font-size:14.5px}
+
+/* pivot timeline */
+.turn{display:flex; flex-direction:column; gap:0; border-left:1px solid var(--rule-2); margin-left:6px}
+.turn > div{position:relative; padding:0 0 26px 26px}
+.turn > div:last-child{padding-bottom:0}
+.turn > div::before{content:""; position:absolute; left:-4.5px; top:9px; width:8px; height:8px; border-radius:50%; background:var(--ver); border:2px solid var(--paper)}
+.turn .d{font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
+.turn h4{font-size:15px; font-weight:600; margin:2px 0 5px}
+.turn p{font-family:Spectral,Georgia,serif; font-size:15px; color:var(--ink-2); line-height:1.5; max-width:62ch}
+
+.flag{border:1px solid var(--alert-line); background:var(--alert-bg); border-radius:11px; padding:18px 20px; display:flex; flex-direction:column; gap:10px}
+.flag h3{font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--alert); font-weight:600}
+.flag p{font-family:Spectral,Georgia,serif; font-size:15.5px; line-height:1.52; color:var(--ink); max-width:64ch}
+
+footer{border-top:1px solid var(--rule-2); padding-top:18px; font-size:12.5px; color:var(--ink-3); display:flex; flex-direction:column; gap:6px}
+@media (max-width:560px){ .wrap{padding:30px 15px 66px; gap:36px} }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <p class="kicker">House of Technologies · Prototype audit · 25 August 2026</p>
+    <h1>What's Actually Built</h1>
+    <p class="standfirst">Eleven named prototypes across the portfolio. <b>One</b> has code I could read in this session, <b>three</b> have a dated build record with checkable numbers, and <b>seven</b> exist as status labels on a page with no reachable source.</p>
+  </header>
+
+  <div class="key">
+    <div class="t-ver"><span class="n">1</span><span class="lbl">Verified here</span><span class="sub">Source read, tests counted, commits dated.</span></div>
+    <div class="t-rec"><span class="n">3</span><span class="lbl">Build record</span><span class="sub">A dated summary with specific figures and a chain anchor.</span></div>
+    <div class="t-clm"><span class="n">7</span><span class="lbl">Portfolio claim</span><span class="sub">Named and status-labelled on the site. No source found.</span></div>
+  </div>
+
+  <section>
+    <div class="sec-h"><h2>The one you asked for</h2><span class="note">Compliance layer · labelled “Active”</span></div>
+    <div class="feature">
+      <div class="feature-h">
+        <h3>RegChain</h3>
+        <span class="chip clm">Portfolio claim</span>
+        <div class="tags" style="margin-left:auto"><span class="tag">RegTech</span><span class="tag">API</span><span class="tag">Audit</span><span class="tag">On-chain records</span></div>
+      </div>
+      <div class="feature-b">
+        <p class="prose">A regulatory compliance chain with a first-class API — positioned as <strong>the system of record for controls, filings and audit trails</strong>. It sits at layer 03 of the stack, above Vault's custody and below the reputation layer, and it is currently absorbing the SovereignSynapse AI modules into a single compliance engine.</p>
+        <div class="split">
+          <div class="known">
+            <h4>What the record says</h4>
+            <ul>
+              <li>Status <strong>Active</strong> as of the 13 Aug portfolio page</li>
+              <li>SovereignSynapse is folding into it — SAR co-pilot, DORA resilience, CAPITAL modules</li>
+              <li>Depends on Vault for key custody and signing</li>
+              <li>Sits directly above Toll's settlement layer</li>
+            </ul>
+          </div>
+          <div class="known gap">
+            <h4>What I could not find</h4>
+            <ul>
+              <li>Not among the five repositories on the GitHub account</li>
+              <li>No branch, session, or working file references it</li>
+              <li>No test count, commit history, or API surface to check</li>
+              <li>Nothing named regchain anywhere on this machine</li>
+            </ul>
+          </div>
+        </div>
+        <p class="prose">Checked directly against GitHub on 25 Aug: the <span class="mono" style="font-size:14px">houseoftechnologiesltd</span> account holds <strong>exactly five repositories</strong>, and none of them is RegChain. A public search of the name returns seventeen repositories, every one of them belonging to an unrelated person. So if RegChain is on GitHub, it sits under an account this session is not authenticated as — name the owner and I can attach it and audit it properly.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>The stack</h2><span class="note">Read bottom-up · value flows down, trust flows back</span></div>
+    <div class="stack">
+      <div class="layer l-clm"><span class="num">01</span><span class="nm"><b>Settlement</b><span>Toll · x402 · USDC on Solana</span></span><span class="chip clm">claim</span></div>
+      <div class="layer l-clm"><span class="num">02</span><span class="nm"><b>Custody</b><span>Vault — keys, secrets, signing</span></span><span class="chip clm">claim</span></div>
+      <div class="layer l-clm"><span class="num">03</span><span class="nm"><b>Compliance</b><span>RegChain + SovereignSynapse copilots</span></span><span class="chip clm">claim</span></div>
+      <div class="layer l-clm"><span class="num">04</span><span class="nm"><b>Reputation</b><span>Toll reputation layer on CoralOS</span></span><span class="chip clm">claim</span></div>
+      <div class="layer l-clm"><span class="num">05</span><span class="nm"><b>Products</b><span>Formbook · Oilwatch · client apps</span></span><span class="chip clm">claim</span></div>
+    </div>
+    <p class="stack-note">Every layer of the architecture diagram is at the same evidence level. The two things I <em>can</em> check — CoinWatch and the Receipt Layer packages — sit outside this stack entirely.</p>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>Verified in this session</h2><span class="note">Source read directly</span></div>
+    <div class="grid">
+      <article class="card">
+        <div class="card-h"><h3>CoinWatch</h3><span class="chip ver">Verified</span></div>
+        <p class="role">Crypto arbitrage scanner and executor</p>
+        <p class="body">Six signals across CEX spreads, triangular cycles, stablecoin depegs, perp funding carry, CEX–DEX lag and memecoin flow. Every edge priced at depth after fees, slippage, gas and transit risk, then gated on persistence and z-score against its own basis history. Websocket L2 book replication added 23 Aug.</p>
+        <div class="foot">
+          <span><b>7,508</b> lines of Python · <b>54</b> tests · <b>5</b> commits</span>
+          <span class="mono" style="font-size:11.5px">houseoftechnologiesltd/claude</span>
+          <span>Never armed for live trading — four separate locks required.</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>Build record, 20 August</h2><span class="note">37/37 tests · MIT · zero runtime dependencies</span></div>
+    <div class="grid">
+      <article class="card">
+        <div class="card-h"><h3>@house/toll-sdk</h3><span class="chip rec">Build record</span></div>
+        <p class="role">Spend control and first-hand evidence</p>
+        <p class="body">Every call runs quote → replay guard → budget reservation → settlement → signed, hash-linked receipt. The reservation is taken before settlement so a breach never moves money, and released on failure so an outage never eats budget. A breach answers 403 with Retry-After, never another 402.</p>
+        <div class="foot"><span><b>PostgresLedger</b> with advisory-locked appendWith, plus RedisReplay and RedisBudget for multi-instance.</span><span>SettlementVerifier is protocol-neutral — and still the demo one.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>@house/agent-statement</h3><span class="chip rec">Build record</span></div>
+        <p class="role">Imported evidence, no integration required</p>
+        <p class="body">Detects OTel spans, MCP call logs and LLM gateway exports per record, so mixed inputs work in one run. Chains and signs them, writes a statement a finance function can read, and a chain anyone can check offline. Imported records are marked as such — the signature covers the logs as read, not that the calls occurred.</p>
+        <div class="foot"><span>Demo run: <b>29 records</b> from 3 files, 3 agents, 10–18 Aug, fully verified.</span><span>Deleted record caught at the sequence gap; reduced cost caught at the signature.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>@house/anchor-explorer</h3><span class="chip rec">Build record</span></div>
+        <p class="role">Anchor IDL audit reports</p>
+        <p class="body">Unchanged that week, and reframed as the third of a set rather than a standalone curiosity. Its report-as-CI-artifact pattern is what the statement renderer was built from.</p>
+        <div class="foot"><span>Closing anchor of the demo chain:</span><span class="mono" style="font-size:10.5px; word-break:break-all; color:var(--ink-3)">c5444899866a4e26d1b4849e19472e96c32206acf151075a674ada52d4dca075</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>Portfolio claims</h2><span class="note">From the 13 Aug site · no source reachable</span></div>
+    <div class="grid">
+      <article class="card">
+        <div class="card-h"><h3>Toll</h3><span class="chip clm">Claim</span></div>
+        <p class="role">Pay-per-call payments · “Live · SDK”</p>
+        <p class="body">Wrap any HTTP route or tool; callers get a 402, pay USDC on-chain, and retry — settling with a signed receipt. No accounts, no API keys. x402 across Solana and Algorand.</p>
+        <div class="foot"><span>Superseded in direction by <b>@house/toll-sdk</b> on 20 Aug.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>SovereignSynapse</h3><span class="chip clm">Claim</span></div>
+        <p class="role">AI co-pilots for financial supervision</p>
+        <p class="body">The SYNAPSE SAR assistant drafts suspicious-activity reports, with DORA resilience and CAPITAL modules following. Purpose-built copilots.</p>
+        <div class="foot"><span>Marked <b>Merging → RegChain</b>.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>Vault</h3><span class="chip clm">Claim</span></div>
+        <p class="role">Keys and secrets backbone · “Live · Service”</p>
+        <p class="body">A hardened vault service with a dashboard, running as the always-on custodian behind Toll, RegChain, and every agent that signs a transaction.</p>
+        <div class="foot"><span>The private <b>vault</b> repo turns out to be a finance dashboard, not this. No custody code found anywhere.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>Oilwatch</h3><span class="chip clm">Claim</span></div>
+        <p class="role">Oil-market signals · “Live · Paid API”</p>
+        <p class="body">Oil-market signal intelligence delivered as a metered service. Agents subscribe to premium signals and pay per query through Toll — the demonstration of the earn side of the agent economy.</p>
+        <div class="foot"><span>The only product whose pitch depends on Toll actually settling.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>Formbook</h3><span class="chip clm">Claim</span></div>
+        <p class="role">World Cup predictions PWA · “Live · PWA”</p>
+        <p class="body">An AI predictions app, installable as a PWA. Predictions only — no real-money betting — with premium tips behind a Toll x402 paywall. The consumer face of the rails.</p>
+        <div class="foot"><span>The most externally checkable of the seven, if it is deployed.</span></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h3>Toll Reputation Layer</h3><span class="chip clm">Claim</span></div>
+        <p class="role">Agent reputation · “Hackathon build”</p>
+        <p class="body">Built on a Solana CoralOS fork. Every metered call through Toll becomes a reputation signal — so agents can price trust, not just compute.</p>
+        <div class="foot"><span>Self-labelled a hackathon build, so the softest claim of the set.</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>What the repos actually hold</h2><span class="note">5 repos on the account</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Repository</th><th>Last push</th><th>Contents</th></tr></thead>
+        <tbody>
+          <tr><td class="r">claude</td><td class="r">23 Aug 2026</td><td class="w">The only repo with real code — CoinWatch, 7,508 lines across 45 files.</td></tr>
+          <tr><td class="r">vault <span style="color:var(--ink-3)">(private)</span></td><td class="r">19 Mar 2026</td><td class="w">TypeScript, one open issue. Its description duplicates vault-financial-os — a personal finance dashboard, not the Vault custody product. Blocked from opening.</td></tr>
+          <tr><td class="r">vault-financial-os <span style="color:var(--ink-3)">(private)</span></td><td class="r">19 Mar 2026</td><td class="w">README and LICENSE only. One commit, “Initial commit”. Describes a personal finance OS dashboard.</td></tr>
+          <tr><td class="r">Suzie.AI</td><td class="r">19 Mar 2026</td><td class="w">A README containing one line: the project name.</td></tr>
+          <tr><td class="r">Ask-Junny <span style="color:var(--ink-3)">(private)</span></td><td class="r">18 Mar 2026</td><td class="w">A README containing one line: the project name.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>The turn</h2><span class="note">Seven days apart</span></div>
+    <div class="turn">
+      <div>
+        <p class="d">13 August</p>
+        <h4>Seven products, one thesis</h4>
+        <p>The portfolio page ships: Toll, RegChain, SovereignSynapse, Oilwatch, Vault, Formbook and the reputation layer, presented as a full stack for the agent economy — payments, compliance, custody, reputation, and the markets on top.</p>
+      </div>
+      <div>
+        <p class="d">20 August</p>
+        <h4>Sell the receipt, not the rail</h4>
+        <p>The build summary records a deliberate pivot: global agent-to-tool payment volume under $50k a day, six rival payment protocols already live, and under 5% of 20,000+ MCP servers earning anything. A 2% take on the whole market is a rounding error — so the protocol work was kept and pointed at the buyer's side, where the frozen budgets are. Three MIT packages, 37 tests, zero runtime dependencies.</p>
+      </div>
+      <div>
+        <p class="d">22–23 August</p>
+        <h4>CoinWatch</h4>
+        <p>A separate line of work entirely — the arbitrage scanner, built and pushed over two days. The only thing in the whole portfolio whose source is on GitHub.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="flag">
+    <h3>Worth knowing</h3>
+    <p>The Receipt Layer packages — the most advanced work in the portfolio, with 37 passing tests and a verifiable chain anchor — are not in any repository this session can reach. Neither is RegChain, Toll, Vault, Oilwatch, Formbook or the reputation layer. If that code exists only on one laptop, it is one disk failure away from gone. Getting it pushed is worth more than any feature this week.</p>
+    <p>The 20 Aug summary also flags three of its own blockers: the SettlementVerifier still accepts any proof supplied to it, the receipt format is unfrozen while nothing external depends on it yet, and USPTO application 19/433,835 wants a UK attorney's read before going loud.</p>
+  </div>
+
+  <footer>
+    <p>Assembled 25 Aug 2026 from the published artifact set, the five repositories on the account, and the working tree of <span class="mono">houseoftechnologiesltd/claude</span>.</p>
+    <p>“Portfolio claim” means only that no source was reachable from this session — not that the work does not exist.</p>
+  </footer>
+
+</div>
